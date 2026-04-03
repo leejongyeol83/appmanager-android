@@ -11,9 +11,20 @@ Links, Guard, Push, Table 4개 서비스를 하나의 SDK로 통합한 Android �
 
 ## 설치 (GitHub Packages)
 
-### 1. Repository 추가
+### 1. GitHub 인증 설정
 
-`settings.gradle.kts`:
+`~/.gradle/gradle.properties`에 GitHub 인증 정보 추가:
+
+```properties
+gprUser=YOUR_GITHUB_USERNAME
+gprKey=YOUR_GITHUB_TOKEN
+```
+
+> GitHub Token은 `read:packages` 권한이 필요합니다.
+
+### 2. Repository 추가
+
+**Kotlin DSL** (`settings.gradle.kts`):
 
 ```kotlin
 dependencyResolutionManagement {
@@ -23,26 +34,35 @@ dependencyResolutionManagement {
         maven {
             url = uri("https://maven.pkg.github.com/leejongyeol83/appmanager-android")
             credentials {
-                username = project.findProperty("gpr.user") as String?
-                password = project.findProperty("gpr.key") as String?
+                username = providers.gradleProperty("gprUser").orNull
+                password = providers.gradleProperty("gprKey").orNull
             }
         }
     }
 }
 ```
 
-`~/.gradle/gradle.properties`에 GitHub 인증 정보 추가:
+**Groovy** (`settings.gradle`):
 
-```properties
-gpr.user=YOUR_GITHUB_USERNAME
-gpr.key=YOUR_GITHUB_TOKEN
+```groovy
+dependencyResolutionManagement {
+    repositories {
+        google()
+        mavenCentral()
+        maven {
+            url = uri("https://maven.pkg.github.com/leejongyeol83/appmanager-android")
+            credentials {
+                username = gprUser
+                password = gprKey
+            }
+        }
+    }
+}
 ```
 
-> GitHub Token은 `read:packages` 권한이 필요합니다.
+### 3. 의존성 추가
 
-### 2. 의존성 추가
-
-`build.gradle.kts`:
+**Kotlin DSL** (`build.gradle.kts`):
 
 ```kotlin
 dependencies {
@@ -59,7 +79,24 @@ dependencies {
 }
 ```
 
-### 3. 모듈 구성
+**Groovy** (`build.gradle`):
+
+```groovy
+dependencies {
+    // BOM으로 버전 통합 관리 — 버전은 여기서 한번만 지정
+    implementation platform('com.am:appmanager-bom:1.0.0')
+
+    // 필수
+    implementation 'com.am:appmanager-core'
+
+    // 필요한 서비스만 선택
+    implementation 'com.am:appmanager-links'
+    implementation 'com.am:appmanager-guard'
+    implementation 'com.am:appmanager-push'
+}
+```
+
+### 4. 모듈 구성
 
 | 모듈 | 설명 | 의존성 |
 |------|------|--------|
